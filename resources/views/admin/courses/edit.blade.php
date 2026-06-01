@@ -1,0 +1,64 @@
+@extends('layouts.admin')
+
+@section('page-title', 'Edit Course')
+@section('title', 'Edit Course')
+
+@section('content')
+<div class="p-8 max-w-2xl">
+    <div class="bg-white rounded-xl border border-gray-200 p-8">
+        <h2 class="text-xl font-bold text-gray-800 mb-6">Edit Course: {{ $course->title }}</h2>
+
+        <form action="{{ route('admin.courses.update', $course) }}" method="POST" class="space-y-6">
+            @csrf
+            @method('PUT')
+
+            <div>
+                <label for="title" class="block text-sm font-medium text-gray-700 mb-1">Course Title</label>
+                <input type="text" name="title" id="title" value="{{ old('title', $course->title) }}" required
+                    class="w-full px-4 py-2.5 border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-sm">
+                @error('title')
+                    <p class="text-red-500 text-xs mt-1">{{ $message }}</p>
+                @enderror
+            </div>
+
+            <div>
+                <label for="description" class="block text-sm font-medium text-gray-700 mb-1">Description</label>
+                <textarea name="description" id="description" rows="4" required
+                    class="w-full px-4 py-2.5 border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-sm">{{ old('description', $course->description) }}</textarea>
+                @error('description')
+                    <p class="text-red-500 text-xs mt-1">{{ $message }}</p>
+                @enderror
+            </div>
+
+            <div>
+                <label for="total_lessons" class="block text-sm font-medium text-gray-700 mb-1">Total Lessons</label>
+                <input type="number" name="total_lessons" id="total_lessons" value="{{ old('total_lessons', $course->total_lessons) }}" required min="1" max="100"
+                    class="w-full px-4 py-2.5 border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-sm">
+                @error('total_lessons')
+                    <p class="text-red-500 text-xs mt-1">{{ $message }}</p>
+                @enderror
+            </div>
+
+            <div>
+                <label for="image" class="block text-sm font-medium text-gray-700 mb-1">Image URL (optional)</label>
+                <input type="url" name="image" id="image" value="{{ old('image', $course->image) }}"
+                    class="w-full px-4 py-2.5 border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-sm">
+                @error('image')
+                    <p class="text-red-500 text-xs mt-1">{{ $message }}</p>
+                @enderror
+            </div>
+
+            <div class="flex items-center gap-4 pt-2">
+                <button type="submit"
+                    class="px-6 py-2.5 bg-blue-600 text-white rounded-lg font-medium hover:bg-blue-700 transition-colors duration-150">
+                    Update Course
+                </button>
+                <a href="{{ route('admin.courses.index') }}"
+                   class="px-6 py-2.5 text-gray-600 font-medium hover:text-gray-800 transition-colors">
+                    Cancel
+                </a>
+            </div>
+        </form>
+    </div>
+</div>
+@endsection

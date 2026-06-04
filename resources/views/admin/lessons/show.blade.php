@@ -29,7 +29,7 @@
                 <span class="text-xs text-gray-400 font-medium">Lesson {{ $lesson->order }}</span>
                 <h1 class="text-2xl font-bold text-gray-800 mt-1">{{ $lesson->title }}</h1>
             </div>
-            <a href="{{ route('admin.courses.lessons.edit', [$course, $lesson]) }}"
+            <a href="{{ route('admin.lessons.edit', $lesson) }}"
                class="px-4 py-2 bg-blue-600 text-white rounded-lg text-sm font-medium hover:bg-blue-700 transition-colors">
                 Edit Lesson
             </a>

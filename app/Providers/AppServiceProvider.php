@@ -2,7 +2,6 @@
 
 namespace App\Providers;
 
-use App\Http\Middleware\AdminMiddleware;
 use App\Notifications\Channels\SmsChannel;
 use App\Services\SmsService;
 use Illuminate\Notifications\ChannelManager;
@@ -25,9 +24,6 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
-        // Register admin middleware
-        $this->app['router']->aliasMiddleware('admin', AdminMiddleware::class);
-
         // Register SMS notification channel
         Notification::resolved(function (ChannelManager $manager) {
             $manager->extend('sms', function () {

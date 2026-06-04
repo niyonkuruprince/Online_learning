@@ -12,6 +12,8 @@ class Course extends Model
         'title',
         'description',
         'image',
+        'instructor',
+        'duration',
         'total_lessons',
     ];
 
@@ -39,6 +41,54 @@ class Course extends Model
     public function lessons(): HasMany
     {
         return $this->hasMany(Lesson::class)->orderBy('order');
+    }
+
+    /**
+     * Get the materials for this course.
+     */
+    public function materials(): HasMany
+    {
+        return $this->hasMany(Material::class)->active()->latest();
+    }
+
+    /**
+     * Get the reviews for this course.
+     */
+    public function reviews(): HasMany
+    {
+        return $this->hasMany(Review::class);
+    }
+
+    /**
+     * Get the approved reviews for this course.
+     */
+    public function approvedReviews(): HasMany
+    {
+        return $this->hasMany(Review::class)->approved()->latest();
+    }
+
+    /**
+     * Get the average rating for this course.
+     */
+    public function averageRating(): float
+    {
+        return round($this->approvedReviews()->avg('rating') ?? 0, 1);
+    }
+
+    /**
+     * Get the total number of reviews.
+     */
+    public function reviewsCount(): int
+    {
+        return $this->approvedReviews()->count();
+    }
+
+    /**
+     * Check if a specific user has reviewed this course.
+     */
+    public function isReviewedBy(User $user): bool
+    {
+        return $this->reviews()->where('user_id', $user->id)->exists();
     }
 
     /**

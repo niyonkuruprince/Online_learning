@@ -71,6 +71,7 @@ class Lesson extends Model
     {
         return $this->course->lessons()
             ->where('order', '<', $this->order)
+            ->reorder()
             ->orderByDesc('order')
             ->first();
     }

@@ -77,11 +77,11 @@
                     </td>
                     <td class="px-6 py-4 text-right">
                         <div class="flex items-center justify-end gap-2">
-                            <a href="{{ route('admin.courses.lessons.edit', [$course, $lesson]) }}"
+                            <a href="{{ route('admin.lessons.edit', $lesson) }}"
                                class="px-3 py-1.5 text-sm font-medium text-blue-600 hover:bg-blue-50 rounded-lg transition-colors">
                                 Edit
                             </a>
-                            <form action="{{ route('admin.courses.lessons.destroy', [$course, $lesson]) }}" method="POST"
+                            <form action="{{ route('admin.lessons.destroy', $lesson) }}" method="POST"
                                   onsubmit="return confirm('Delete this lesson? Students will lose progress on it.');">
                                 @csrf
                                 @method('DELETE')

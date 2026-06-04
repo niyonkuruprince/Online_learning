@@ -44,30 +44,43 @@ class LessonController extends Controller
             'order' => ['required', 'integer', 'min:1'],
         ]);
 
-        $lesson = $course->lessons()->create($validated);
+        try {
+            $lesson = $course->lessons()->create($validated);
 
-        // Sync total_lessons count on the course
-        $course->update([
-            'total_lessons' => $course->lessons()->count(),
-        ]);
+            // Sync total_lessons count on the course
+            $course->update([
+                'total_lessons' => $course->lessons()->count(),
+            ]);
 
-        return redirect()->route('admin.courses.lessons.index', $course)
-            ->with('success', "Lesson \"{$lesson->title}\" created successfully.");
+            return redirect()->route('admin.courses.lessons.index', $course)
+                ->with('success', "Lesson \"{$lesson->title}\" created successfully.");
+        } catch (\Exception $e) {
+            logger()->error('Failed to create lesson', [
+                'course_id' => $course->id,
+                'error' => $e->getMessage(),
+            ]);
+
+            return back()->with('error', 'An error occurred while creating the lesson. Please try again.')
+                ->withInput();
+        }
     }
 
     /**
      * Show form to edit a lesson.
      */
-    public function edit(Course $course, Lesson $lesson): View
+    public function edit(Lesson $lesson): View
     {
+        $course = $lesson->course;
         return view('admin.lessons.edit', compact('course', 'lesson'));
     }
 
     /**
      * Update the specified lesson.
      */
-    public function update(Request $request, Course $course, Lesson $lesson): RedirectResponse
+    public function update(Request $request, Lesson $lesson): RedirectResponse
     {
+        $course = $lesson->course;
+
         $validated = $request->validate([
             'title' => ['required', 'string', 'max:255'],
             'content' => ['required', 'string'],
@@ -77,31 +90,54 @@ class LessonController extends Controller
             'order' => ['required', 'integer', 'min:1'],
         ]);
 
-        $lesson->update($validated);
+        try {
+            $lesson->update($validated);
 
-        return redirect()->route('admin.courses.lessons.index', $course)
-            ->with('success', "Lesson \"{$lesson->title}\" updated successfully.");
+            return redirect()->route('admin.courses.lessons.index', $course)
+                ->with('success', "Lesson \"{$lesson->title}\" updated successfully.");
+        } catch (\Exception $e) {
+            logger()->error('Failed to update lesson', [
+                'lesson_id' => $lesson->id,
+                'course_id' => $course->id,
+                'error' => $e->getMessage(),
+            ]);
+
+            return back()->with('error', 'An error occurred while updating the lesson. Please try again.')
+                ->withInput();
+        }
     }
 
     /**
      * Remove the specified lesson.
      */
-    public function destroy(Course $course, Lesson $lesson): RedirectResponse
+    public function destroy(Lesson $lesson): RedirectResponse
     {
-        $lesson->delete();
+        $course = $lesson->course;
 
-        // Re-sync total_lessons
-        $course->update([
-            'total_lessons' => $course->lessons()->count(),
-        ]);
+        try {
+            $lesson->delete();
 
-        // Re-order remaining lessons
-        $course->lessons()->orderBy('order')->get()->each(function ($l, $index) {
-            $l->update(['order' => $index + 1]);
-        });
+            // Re-sync total_lessons
+            $course->update([
+                'total_lessons' => $course->lessons()->count(),
+            ]);
 
-        return redirect()->route('admin.courses.lessons.index', $course)
-            ->with('success', 'Lesson deleted successfully.');
+            // Re-order remaining lessons
+            $course->lessons()->orderBy('order')->get()->each(function ($l, $index) {
+                $l->update(['order' => $index + 1]);
+            });
+
+            return redirect()->route('admin.courses.lessons.index', $course)
+                ->with('success', 'Lesson deleted successfully.');
+        } catch (\Exception $e) {
+            logger()->error('Failed to delete lesson', [
+                'lesson_id' => $lesson->id,
+                'course_id' => $course->id,
+                'error' => $e->getMessage(),
+            ]);
+
+            return back()->with('error', 'An error occurred while deleting the lesson. Please try again.');
+        }
     }
 
     /**

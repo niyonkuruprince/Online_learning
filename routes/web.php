@@ -6,6 +6,8 @@ use App\Http\Controllers\CourseController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\EnrollmentController;
 use App\Http\Controllers\LessonController;
+use App\Http\Controllers\LeaveRequestController;
+use App\Http\Controllers\MaterialController;
 use App\Http\Controllers\ProgressController;
 use Illuminate\Support\Facades\Route;
 
@@ -36,8 +38,23 @@ Route::middleware(['auth'])->prefix('student')->name('student.')->group(function
     // Certificate
     Route::get('/certificate/{course}', [CertificateController::class, 'show'])->name('certificate');
 
+    // Profile
+    Route::get('/profile', [DashboardController::class, 'profile'])->name('profile');
+    Route::put('/profile', [DashboardController::class, 'updateProfile'])->name('profile.update');
+
+    // Materials (E-books)
+    Route::get('/materials', [MaterialController::class, 'index'])->name('materials');
+    Route::get('/materials/course/{course}', [MaterialController::class, 'filterByCourse'])->name('materials.course');
+
+    // Leave Requests (HR Dashboard)
+    Route::get('/leave-requests', [LeaveRequestController::class, 'index'])->name('leave-requests');
+    Route::get('/leave-requests/export', [LeaveRequestController::class, 'export'])->name('leave-requests.export');
+    Route::post('/leave-requests', [LeaveRequestController::class, 'store'])->name('leave-requests.store');
+    Route::delete('/leave-requests/{leaveRequest}', [LeaveRequestController::class, 'destroy'])->name('leave-requests.destroy');
+
     // Enrollment
     Route::post('/enroll/{course}', [EnrollmentController::class, 'store'])->name('enroll');
+    Route::delete('/unenroll/{course}', [EnrollmentController::class, 'destroy'])->name('unenroll');
 
     // Progress - Complete a specific lesson
     Route::post('/lessons/{course}/{lesson}/complete', [ProgressController::class, 'complete'])
@@ -66,6 +83,18 @@ Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(fun
     // Students
     Route::get('/students', [AdminController::class, 'students'])->name('students');
     Route::get('/students/{user}', [AdminController::class, 'studentShow'])->name('students.show');
+
+    // Materials Management
+    Route::get('/materials', [MaterialController::class, 'adminIndex'])->name('materials.index');
+    Route::get('/materials/create', [MaterialController::class, 'create'])->name('materials.create');
+    Route::post('/materials', [MaterialController::class, 'store'])->name('materials.store');
+    Route::get('/materials/{material}/edit', [MaterialController::class, 'edit'])->name('materials.edit');
+    Route::put('/materials/{material}', [MaterialController::class, 'update'])->name('materials.update');
+    Route::delete('/materials/{material}', [MaterialController::class, 'destroy'])->name('materials.destroy');
+
+    // Profile
+    Route::get('/profile', [DashboardController::class, 'profile'])->name('profile');
+    Route::put('/profile', [DashboardController::class, 'updateProfile'])->name('profile.update');
 
     // Enrollments
     Route::get('/enrollments', [EnrollmentController::class, 'adminIndex'])->name('enrollments');

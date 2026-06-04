@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Course;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 
 class CourseController extends Controller
@@ -12,9 +13,20 @@ class CourseController extends Controller
     /**
      * Display a listing of courses (admin view).
      */
-    public function index(): View
+    public function index(Request $request): View
     {
-        $courses = Course::withCount('enrollments')->latest()->paginate(10);
+        $query = Course::withCount('enrollments');
+
+        // Search functionality
+        if ($search = $request->input('search')) {
+            $query->where(function ($q) use ($search) {
+                $q->where('title', 'like', "%{$search}%")
+                  ->orWhere('description', 'like', "%{$search}%")
+                  ->orWhere('instructor', 'like', "%{$search}%");
+            });
+        }
+
+        $courses = $query->latest()->paginate(10)->withQueryString();
 
         return view('admin.courses.index', compact('courses'));
     }
@@ -35,14 +47,26 @@ class CourseController extends Controller
         $validated = $request->validate([
             'title' => ['required', 'string', 'max:255'],
             'description' => ['required', 'string'],
+            'instructor' => ['nullable', 'string', 'max:255'],
+            'duration' => ['nullable', 'string', 'max:100'],
             'total_lessons' => ['required', 'integer', 'min:1', 'max:100'],
             'image' => ['nullable', 'url'],
         ]);
 
-        Course::create($validated);
+        try {
+            Course::create($validated);
 
-        return redirect()->route('admin.courses.index')
-            ->with('success', 'Course created successfully.');
+            return redirect()->route('admin.courses.index')
+                ->with('success', 'Course created successfully.');
+        } catch (\Exception $e) {
+            logger()->error('Failed to create course', [
+                'error' => $e->getMessage(),
+                'data' => $validated,
+            ]);
+
+            return back()->with('error', 'An error occurred while creating the course. Please try again.')
+                ->withInput();
+        }
     }
 
     /**
@@ -72,14 +96,26 @@ class CourseController extends Controller
         $validated = $request->validate([
             'title' => ['required', 'string', 'max:255'],
             'description' => ['required', 'string'],
+            'instructor' => ['nullable', 'string', 'max:255'],
+            'duration' => ['nullable', 'string', 'max:100'],
             'total_lessons' => ['required', 'integer', 'min:1', 'max:100'],
             'image' => ['nullable', 'url'],
         ]);
 
-        $course->update($validated);
+        try {
+            $course->update($validated);
 
-        return redirect()->route('admin.courses.index')
-            ->with('success', 'Course updated successfully.');
+            return redirect()->route('admin.courses.index')
+                ->with('success', 'Course updated successfully.');
+        } catch (\Exception $e) {
+            logger()->error('Failed to update course', [
+                'course_id' => $course->id,
+                'error' => $e->getMessage(),
+            ]);
+
+            return back()->with('error', 'An error occurred while updating the course. Please try again.')
+                ->withInput();
+        }
     }
 
     /**
@@ -87,10 +123,39 @@ class CourseController extends Controller
      */
     public function destroy(Course $course): RedirectResponse
     {
-        $course->delete();
+        try {
+            // Check if there are active enrollments
+            if ($course->enrollments()->where('status', 'active')->exists()) {
+                return back()->with('error', 'Cannot delete a course with active enrollments. Please unenroll all students first.');
+            }
 
-        return redirect()->route('admin.courses.index')
-            ->with('success', 'Course deleted successfully.');
+            // Clean up related data
+            $lessonIds = $course->lessons()->pluck('id');
+
+            // Remove lesson completion records
+            DB::table('lesson_user')
+                ->whereIn('lesson_id', $lessonIds)
+                ->delete();
+
+            // Remove enrollments
+            $course->enrollments()->delete();
+
+            // Delete lessons
+            $course->lessons()->delete();
+
+            // Delete the course
+            $course->delete();
+
+            return redirect()->route('admin.courses.index')
+                ->with('success', 'Course deleted successfully.');
+        } catch (\Exception $e) {
+            logger()->error('Failed to delete course', [
+                'course_id' => $course->id,
+                'error' => $e->getMessage(),
+            ]);
+
+            return back()->with('error', 'An error occurred while deleting the course. Please try again.');
+        }
     }
 
     /**

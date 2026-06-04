@@ -27,25 +27,45 @@ class RegisteredUserController extends Controller
      */
     public function store(Request $request): RedirectResponse
     {
-        $request->validate([
+        $validated = $request->validate([
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'string', 'lowercase', 'email', 'max:255', 'unique:' . User::class],
             'phone' => ['nullable', 'string', 'max:20'],
             'password' => ['required', 'confirmed', Rules\Password::defaults()],
         ]);
 
-        $user = User::create([
-            'name' => $request->name,
-            'email' => $request->email,
-            'phone' => $request->phone,
-            'password' => Hash::make($request->password),
-            'role' => 'student',
-        ]);
+        try {
+            $user = User::create([
+                'name' => $validated['name'],
+                'email' => $validated['email'],
+                'phone' => $validated['phone'] ?? null,
+                'password' => Hash::make($validated['password']),
+                'role' => 'student',
+            ]);
 
-        event(new Registered($user));
+            // Log the user in first so they reach the dashboard even if the event fails
+            Auth::login($user);
 
-        Auth::login($user);
+            // Fire the Registered event (e.g. for email verification notification)
+            // Wrapped in separate try-catch so a notification failure doesn't break the login
+            try {
+                event(new Registered($user));
+            } catch (\Exception $e) {
+                logger()->warning('Registered event failed after successful registration', [
+                    'user_id' => $user->id,
+                    'error' => $e->getMessage(),
+                ]);
+            }
 
-        return redirect()->route('student.dashboard');
+            return redirect()->route('student.dashboard');
+        } catch (\Exception $e) {
+            logger()->error('Failed to register user', [
+                'email' => $validated['email'] ?? 'unknown',
+                'error' => $e->getMessage(),
+            ]);
+
+            return back()->with('error', 'An error occurred during registration. Please try again.')
+                ->withInput();
+        }
     }
 }

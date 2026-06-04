@@ -28,7 +28,7 @@
     </div>
 
     <!-- Stats -->
-    <div class="grid grid-cols-3 gap-4 mb-8">
+    <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
         <div class="bg-white rounded-xl border border-gray-200 p-5">
             <p class="text-sm text-gray-400">Total Lessons</p>
             <p class="text-2xl font-bold text-gray-800">{{ $course->total_lessons }}</p>
@@ -41,7 +41,27 @@
             <p class="text-sm text-gray-400">Completion Rate</p>
             <p class="text-2xl font-bold text-gray-800">{{ $course->completionRate() }}%</p>
         </div>
+        @if($course->duration)
+        <div class="bg-white rounded-xl border border-gray-200 p-5">
+            <p class="text-sm text-gray-400">Duration</p>
+            <p class="text-2xl font-bold text-gray-800">{{ $course->duration }}</p>
+        </div>
+        @endif
     </div>
+
+    @if($course->instructor)
+    <div class="bg-white rounded-xl border border-gray-200 p-5 mb-8 flex items-center gap-3">
+        <div class="w-10 h-10 bg-blue-100 rounded-full flex items-center justify-center">
+            <svg class="w-5 h-5 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/>
+            </svg>
+        </div>
+        <div>
+            <p class="text-xs text-gray-400">Instructor</p>
+            <p class="font-medium text-gray-700">{{ $course->instructor }}</p>
+        </div>
+    </div>
+    @endif
 
     <!-- Enrolled Students -->
     <div class="bg-white rounded-xl border border-gray-200">

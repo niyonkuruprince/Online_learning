@@ -53,6 +53,16 @@
                            class="px-4 py-2 text-sm font-medium text-blue-600 hover:bg-blue-50 rounded-lg transition-colors">
                             Continue
                         </a>
+                        <form action="{{ route('student.unenroll', $enrollment->course) }}" method="POST"
+                              onsubmit="return confirm('Are you sure you want to unenroll from \"{{ $enrollment->course->title }}\"? Your progress will be lost.');">
+                            @csrf
+                            @method('DELETE')
+                            <button type="submit"
+                                class="px-3 py-2 text-sm font-medium text-red-500 hover:bg-red-50 rounded-lg transition-colors"
+                                title="Unenroll">
+                                Unenroll
+                            </button>
+                        </form>
                         @else
                         <a href="{{ route('student.certificate', $enrollment->course) }}"
                            class="px-4 py-2 text-sm font-medium text-green-600 hover:bg-green-50 rounded-lg transition-colors">

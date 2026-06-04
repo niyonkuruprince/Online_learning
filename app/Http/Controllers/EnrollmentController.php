@@ -144,6 +144,48 @@ class EnrollmentController extends Controller
     }
 
     /**
+     * Unenroll the authenticated user from a course.
+     */
+    public function destroy(Course $course): RedirectResponse
+    {
+        $user = auth()->user();
+
+        $enrollment = $user->enrollments()
+            ->where('course_id', $course->id)
+            ->first();
+
+        if (!$enrollment) {
+            return back()->with('error', 'You are not enrolled in this course.');
+        }
+
+        if ($enrollment->status === 'completed') {
+            return back()->with('error', 'You cannot unenroll from a completed course.');
+        }
+
+        try {
+            // Remove completed lesson records
+            $completedLessonIds = $course->lessons()->pluck('id');
+            DB::table('lesson_user')
+                ->where('user_id', $user->id)
+                ->whereIn('lesson_id', $completedLessonIds)
+                ->delete();
+
+            $enrollment->delete();
+
+            return redirect()->route('student.courses')
+                ->with('success', 'You have been unenrolled from "' . $course->title . '". You can re-enroll anytime.');
+        } catch (\Exception $e) {
+            logger()->error('Failed to unenroll user', [
+                'user_id' => $user->id,
+                'course_id' => $course->id,
+                'error' => $e->getMessage(),
+            ]);
+
+            return back()->with('error', 'An error occurred while unenrolling. Please try again.');
+        }
+    }
+
+    /**
      * Show the student's enrollment history.
      */
     public function history(): View

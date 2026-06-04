@@ -16,7 +16,7 @@
     <div class="bg-white rounded-xl border border-gray-200 p-8">
         <h2 class="text-xl font-bold text-gray-800 mb-6">Edit Lesson</h2>
 
-        <form action="{{ route('admin.courses.lessons.update', [$course, $lesson]) }}" method="POST" class="space-y-6">
+        <form action="{{ route('admin.lessons.update', $lesson) }}" method="POST" class="space-y-6">
             @csrf
             @method('PUT')
 

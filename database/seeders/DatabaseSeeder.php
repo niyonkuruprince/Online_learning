@@ -45,6 +45,9 @@ class DatabaseSeeder extends Seeder
         $this->seedEnglishCommunicationCourse();
         $this->seedDigitalMarketingCourse();
 
+        // Create sample learning materials (e-books)
+        $this->seedMaterials();
+
         // Enroll some students in courses with progress
         $students = User::where('role', 'student')->get();
         $allCourses = Course::all();
@@ -140,10 +143,211 @@ class DatabaseSeeder extends Seeder
                 'updated_at' => now(),
             ]);
         }
+
+        // ── Seed Sample Leave Requests ──
+        $this->seedLeaveRequests($students);
+    }
+
+    private function seedLeaveRequests($students): void
+    {
+        $admin = User::where('role', 'admin')->first();
+
+        $leaveData = [
+            [
+                'user_id' => $students[0]->id,
+                'leave_type' => 'annual',
+                'start_date' => now()->addDays(14),
+                'end_date' => now()->addDays(18),
+                'reason' => 'Family vacation to visit relatives in the Northern Province.',
+                'status' => 'approved',
+                'approved_by' => $admin->id,
+                'approved_at' => now(),
+            ],
+            [
+                'user_id' => $students[0]->id,
+                'leave_type' => 'sick',
+                'start_date' => now()->subDays(5),
+                'end_date' => now()->subDays(3),
+                'reason' => 'Medical appointment and recovery from illness.',
+                'status' => 'approved',
+                'approved_by' => $admin->id,
+                'approved_at' => now(),
+            ],
+            [
+                'user_id' => $students[1]->id,
+                'leave_type' => 'personal',
+                'start_date' => now()->addDays(7),
+                'end_date' => now()->addDays(8),
+                'reason' => 'Personal family matter that requires my attention.',
+                'status' => 'pending',
+            ],
+            [
+                'user_id' => $students[1]->id,
+                'leave_type' => 'annual',
+                'start_date' => now()->addMonths(2),
+                'end_date' => now()->addMonths(2)->addDays(4),
+                'reason' => 'Annual leave for end-of-year break.',
+                'status' => 'pending',
+            ],
+            [
+                'user_id' => $students[2]->id,
+                'leave_type' => 'maternity',
+                'start_date' => now()->addMonths(1),
+                'end_date' => now()->addMonths(4),
+                'reason' => 'Maternity leave as per company policy.',
+                'status' => 'approved',
+                'approved_by' => $admin->id,
+                'approved_at' => now(),
+            ],
+            [
+                'user_id' => $students[2]->id,
+                'leave_type' => 'sick',
+                'start_date' => now()->subDays(10),
+                'end_date' => now()->subDays(9),
+                'reason' => 'Flu symptoms - doctor recommended rest.',
+                'status' => 'rejected',
+                'approved_by' => $admin->id,
+                'approved_at' => now(),
+                'admin_notes' => 'Please provide a doctor\'s note for sick leave approval.',
+            ],
+            [
+                'user_id' => $students[0]->id,
+                'leave_type' => 'public_holiday',
+                'start_date' => now()->addWeeks(3),
+                'end_date' => now()->addWeeks(3),
+                'reason' => 'Public holiday observance - Liberation Day.',
+                'status' => 'pending',
+            ],
+            [
+                'user_id' => $students[1]->id,
+                'leave_type' => 'annual',
+                'start_date' => now()->subMonths(3),
+                'end_date' => now()->subMonths(3)->addDays(9),
+                'reason' => 'Annual leave taken earlier this year.',
+                'status' => 'approved',
+                'approved_by' => $admin->id,
+                'approved_at' => now()->subMonths(3),
+            ],
+        ];
+
+        foreach ($leaveData as $data) {
+            \App\Models\LeaveRequest::create($data);
+        }
+
+        $this->command->info('Seeded ' . count($leaveData) . ' leave requests.');
+    }
+
+
+    private function seedMaterials(): void
+    {
+        $courses = Course::all();
+        $webDev = $courses->firstWhere('title', 'Introduction to Web Development');
+        $dataScience = $courses->firstWhere('title', 'Data Science Fundamentals');
+        $business = $courses->firstWhere('title', 'Business Management Essentials');
+
+        $materials = [
+            [
+                'title' => 'HTML & CSS Quick Reference Guide',
+                'description' => 'A comprehensive reference guide covering all HTML elements and CSS properties with practical examples.',
+                'type' => 'pdf',
+                'file_path' => '#',
+                'course_id' => $webDev?->id,
+                'author' => 'Mozilla Developer Network',
+                'is_active' => true,
+            ],
+            [
+                'title' => 'JavaScript: The Good Parts - Summary',
+                'description' => 'Key concepts and best practices from the classic JavaScript book, condensed for quick learning.',
+                'type' => 'document',
+                'file_path' => '#',
+                'course_id' => $webDev?->id,
+                'author' => 'Douglas Crockford',
+                'is_active' => true,
+            ],
+            [
+                'title' => 'Building Responsive Layouts with Flexbox',
+                'description' => 'Video tutorial series on mastering CSS Flexbox for creating responsive web layouts.',
+                'type' => 'video',
+                'file_path' => '#',
+                'course_id' => $webDev?->id,
+                'author' => 'CSS Tricks',
+                'is_active' => true,
+            ],
+            [
+                'title' => 'Python Data Analysis Cookbook',
+                'description' => 'Practical recipes for data cleaning, transformation, and analysis using Pandas and NumPy.',
+                'type' => 'pdf',
+                'file_path' => '#',
+                'course_id' => $dataScience?->id,
+                'author' => 'Jake VanderPlas',
+                'is_active' => true,
+            ],
+            [
+                'title' => 'Machine Learning for Beginners',
+                'description' => 'An introductory guide to machine learning concepts, algorithms, and practical implementations.',
+                'type' => 'document',
+                'file_path' => '#',
+                'course_id' => $dataScience?->id,
+                'author' => 'Andrew Ng',
+                'is_active' => true,
+            ],
+            [
+                'title' => 'Free Public Datasets for Practice',
+                'description' => 'Curated list of free public datasets to practice your data science and analysis skills.',
+                'type' => 'link',
+                'file_path' => 'https://www.kaggle.com/datasets',
+                'course_id' => $dataScience?->id,
+                'author' => 'Kaggle',
+                'is_active' => true,
+            ],
+            [
+                'title' => 'Business Model Canvas Template',
+                'description' => 'A fillable PDF template for creating and analyzing business models using the Canvas methodology.',
+                'type' => 'pdf',
+                'file_path' => '#',
+                'course_id' => $business?->id,
+                'author' => 'Strategyzer',
+                'is_active' => true,
+            ],
+            [
+                'title' => 'Effective Leadership Communication',
+                'description' => 'Research-backed strategies for improving leadership communication and team management.',
+                'type' => 'document',
+                'file_path' => '#',
+                'course_id' => $business?->id,
+                'author' => 'Harvard Business Review',
+                'is_active' => true,
+            ],
+            [
+                'title' => 'Study Skills & Time Management',
+                'description' => 'Practical techniques for effective studying, note-taking, and managing your learning schedule.',
+                'type' => 'pdf',
+                'file_path' => '#',
+                'course_id' => null,
+                'author' => 'Learning Center',
+                'is_active' => true,
+            ],
+            [
+                'title' => 'Career Development Resources',
+                'description' => 'Links to resume templates, interview preparation guides, and job search strategies.',
+                'type' => 'link',
+                'file_path' => 'https://www.linkedin.com/learning',
+                'course_id' => null,
+                'author' => 'LinkedIn Learning',
+                'is_active' => true,
+            ],
+        ];
+
+        foreach ($materials as $material) {
+            \App\Models\Material::create($material);
+        }
+
+        $this->command->info('Seeded ' . count($materials) . ' learning materials.');
     }
 
     private function seedWebDevelopmentCourse(): void
     {
+
         $course = Course::create([
             'title' => 'Introduction to Web Development',
             'description' => 'Learn the fundamentals of web development including HTML, CSS, and JavaScript. Build your first responsive website from scratch.',
